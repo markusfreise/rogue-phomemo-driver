@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Rogue Phomemo Printer Driver</title>
+  <meta name="description" content="Print to your Phomemo M02 Pro from any Mac app or iPhone — no vendor app needed. Free, open source.">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:       #0a0a0a;
+      --surface:  #141414;
+      --border:   #262626;
+      --text:     #e8e8e8;
+      --muted:    #888;
+      --accent:   #f5a623;
+      --accent2:  #e8961a;
+      --code-bg:  #1a1a1a;
+      --radius:   10px;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-size: 16px;
+      line-height: 1.6;
+      min-height: 100vh;
+    }
+
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    /* ── header ── */
+    header {
+      border-bottom: 1px solid var(--border);
+      padding: 18px 40px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .logo {
+      width: 32px; height: 32px;
+      background: var(--accent);
+      border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 18px;
+    }
+    .logo-name { font-weight: 600; font-size: 15px; }
+    header nav { margin-left: auto; display: flex; gap: 24px; font-size: 14px; color: var(--muted); }
+    header nav a { color: var(--muted); }
+    header nav a:hover { color: var(--text); text-decoration: none; }
+
+    /* ── hero ── */
+    .hero {
+      max-width: 760px;
+      margin: 0 auto;
+      padding: 80px 24px 60px;
+      text-align: center;
+    }
+    .badge {
+      display: inline-block;
+      background: #1a1a1a;
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 4px 14px;
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 24px;
+    }
+    .badge span { color: var(--accent); }
+    h1 {
+      font-size: clamp(32px, 6vw, 52px);
+      font-weight: 700;
+      line-height: 1.1;
+      letter-spacing: -0.02em;
+      margin-bottom: 20px;
+    }
+    h1 em { color: var(--accent); font-style: normal; }
+    .tagline {
+      font-size: 18px;
+      color: var(--muted);
+      max-width: 520px;
+      margin: 0 auto 40px;
+    }
+
+    .cta-group { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+    .btn {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 14px 28px;
+      border-radius: var(--radius);
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity .15s;
+    }
+    .btn:hover { opacity: .85; text-decoration: none; }
+    .btn-primary { background: var(--accent); color: #000; }
+    .btn-secondary {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+    .version-note { font-size: 13px; color: var(--muted); margin-top: 12px; }
+
+    /* ── terminal demo ── */
+    .terminal-wrap {
+      max-width: 620px;
+      margin: 60px auto 0;
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      text-align: left;
+    }
+    .terminal-bar {
+      background: #1e1e1e;
+      padding: 10px 14px;
+      display: flex; gap: 7px; align-items: center;
+      border-bottom: 1px solid var(--border);
+    }
+    .dot { width: 12px; height: 12px; border-radius: 50%; }
+    .dot-r { background: #ff5f57; }
+    .dot-y { background: #ffbd2e; }
+    .dot-g { background: #28c840; }
+    .terminal-body { padding: 18px 20px; font-family: "SF Mono", monospace; font-size: 13px; line-height: 1.8; }
+    .t-prompt { color: #4ec9b0; }
+    .t-cmd    { color: var(--text); }
+    .t-out    { color: var(--muted); }
+    .t-ok     { color: #4ec9b0; }
+
+    /* ── how it works ── */
+    .section { max-width: 860px; margin: 0 auto; padding: 80px 24px; }
+    .section-label {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: .1em;
+      color: var(--accent);
+      margin-bottom: 10px;
+      font-weight: 600;
+    }
+    .section h2 { font-size: 28px; font-weight: 700; margin-bottom: 10px; }
+    .section .sub { color: var(--muted); margin-bottom: 48px; }
+
+    .steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px; }
+    .step {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+    }
+    .step-num {
+      width: 32px; height: 32px;
+      background: var(--accent);
+      color: #000;
+      border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 700; font-size: 14px;
+      margin-bottom: 14px;
+    }
+    .step h3 { font-size: 15px; font-weight: 600; margin-bottom: 6px; }
+    .step p  { font-size: 14px; color: var(--muted); }
+
+    /* ── features ── */
+    .features { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+    .feature {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px;
+      display: flex; gap: 14px; align-items: flex-start;
+    }
+    .feat-icon {
+      font-size: 22px;
+      flex-shrink: 0;
+      width: 40px; height: 40px;
+      display: flex; align-items: center; justify-content: center;
+      background: #1e1e1e;
+      border-radius: 8px;
+    }
+    .feature h3 { font-size: 14px; font-weight: 600; margin-bottom: 4px; }
+    .feature p  { font-size: 13px; color: var(--muted); }
+
+    /* ── install block ── */
+    .install-block {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      margin-top: 32px;
+    }
+    .install-tabs {
+      display: flex;
+      border-bottom: 1px solid var(--border);
+    }
+    .tab {
+      padding: 12px 20px;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--muted);
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      margin-bottom: -1px;
+    }
+    .tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+    .tab-content { display: none; padding: 20px; }
+    .tab-content.active { display: block; }
+    pre {
+      font-family: "SF Mono", monospace;
+      font-size: 13px;
+      color: var(--text);
+      line-height: 1.8;
+      white-space: pre-wrap;
+    }
+    pre .c { color: var(--muted); }
+
+    /* ── footer ── */
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 28px 40px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      font-size: 13px;
+      color: var(--muted);
+      flex-wrap: wrap;
+    }
+    footer a { color: var(--muted); }
+    footer a:hover { color: var(--text); text-decoration: none; }
+    .footer-right { margin-left: auto; display: flex; gap: 24px; }
+
+    @media (max-width: 600px) {
+      header { padding: 14px 16px; }
+      header nav { display: none; }
+      .hero { padding: 48px 16px 40px; }
+      .section { padding: 48px 16px; }
+      footer { padding: 20px 16px; }
+      .footer-right { margin-left: 0; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo">🖨</div>
+  <span class="logo-name">Rogue Phomemo Driver</span>
+  <nav>
+    <a href="#install">Install</a>
+    <a href="https://github.com/your-username/rogue-phomemo-driver">GitHub</a>
+  </nav>
+</header>
+
+<section class="hero">
+  <div class="badge">Free &amp; open source &nbsp;·&nbsp; <span>MIT License</span></div>
+  <h1>Print to your Phomemo<br>from <em>any</em> app</h1>
+  <p class="tagline">
+    A proper macOS driver for the Phomemo M02 Pro 300 DPI —
+    shows up in File&nbsp;→&nbsp;Print like any other printer.
+    AirPrint included, so your iPhone just works too.
+  </p>
+
+  <div class="cta-group">
+    <a class="btn btn-primary" href="PhomemoPrinter.pkg" download>
+      ⬇ Download .pkg &nbsp;<small style="font-weight:400;opacity:.7">macOS 12+</small>
+    </a>
+    <a class="btn btn-secondary" href="https://github.com/your-username/rogue-phomemo-driver">
+      View on GitHub
+    </a>
+  </div>
+  <p class="version-note">v1.0 · Phomemo M02 Pro 300 DPI · Also works on Linux</p>
+
+  <div class="terminal-wrap">
+    <div class="terminal-bar">
+      <div class="dot dot-r"></div>
+      <div class="dot dot-y"></div>
+      <div class="dot dot-g"></div>
+    </div>
+    <div class="terminal-body">
+      <div><span class="t-prompt">~ $</span> <span class="t-cmd">python3 -m phomemo.cli scan</span></div>
+      <div class="t-out">Scanning for Phomemo devices (15 s)…</div>
+      <div class="t-ok">  M02 Pro &nbsp; CBD16A5C-1388-1A7C-2987-5E45E70AC9A4</div>
+      <div style="margin-top:8px"><span class="t-prompt">~ $</span> <span class="t-cmd">python3 -m phomemo.cli print receipt.pdf</span></div>
+      <div class="t-out">Rendering 1 page…</div>
+      <div class="t-out">BLE connected · Sending 58 KB…</div>
+      <div class="t-ok">Done.</div>
+    </div>
+  </div>
+</section>
+
+<!-- how it works -->
+<section class="section">
+  <div class="section-label">How it works</div>
+  <h2>Install once, print forever</h2>
+  <p class="sub">No cloud, no account, no vendor app.</p>
+
+  <div class="steps">
+    <div class="step">
+      <div class="step-num">1</div>
+      <h3>Install the .pkg</h3>
+      <p>Double-click and follow the macOS installer. A background daemon and CUPS printer are set up automatically.</p>
+    </div>
+    <div class="step">
+      <div class="step-num">2</div>
+      <h3>Approve Bluetooth</h3>
+      <p>Run one Terminal command to trigger the macOS Bluetooth permission dialog. One-time only.</p>
+    </div>
+    <div class="step">
+      <div class="step-num">3</div>
+      <h3>Print from anything</h3>
+      <p>File → Print → Phomemo-M02-Pro. Works in Safari, Preview, Pages, VS Code, or any other app.</p>
+    </div>
+    <div class="step">
+      <div class="step-num">4</div>
+      <h3>iPhone just works</h3>
+      <p>On the same Wi-Fi? Your phone sees it as an AirPrint printer. No setup, no app, no account.</p>
+    </div>
+  </div>
+</section>
+
+<!-- features -->
+<section class="section" style="padding-top:0">
+  <div class="features">
+    <div class="feature">
+      <div class="feat-icon">📱</div>
+      <div>
+        <h3>AirPrint for iOS &amp; iPadOS</h3>
+        <p>CUPS advertises the printer over Bonjour. iPhones and iPads find it automatically — no configuration.</p>
+      </div>
+    </div>
+    <div class="feature">
+      <div class="feat-icon">🖼</div>
+      <div>
+        <h3>300 DPI · Floyd-Steinberg dither</h3>
+        <p>Images and PDFs are rendered at full resolution and dithered to crisp 1-bit output on the 576-dot print head.</p>
+      </div>
+    </div>
+    <div class="feature">
+      <div class="feat-icon">🔵</div>
+      <div>
+        <h3>BLE only, no pairing hassle</h3>
+        <p>The daemon scans and connects automatically when a job arrives. No persistent pairing required.</p>
+      </div>
+    </div>
+    <div class="feature">
+      <div class="feat-icon">🐧</div>
+      <div>
+        <h3>Linux too</h3>
+        <p>Run the driver on a always-on mini PC for permanent AirPrint without needing your Mac awake.</p>
+      </div>
+    </div>
+    <div class="feature">
+      <div class="feat-icon">🔓</div>
+      <div>
+        <h3>MIT License</h3>
+        <p>Do whatever you want with the code. Fork it, ship it, sell it. No restrictions.</p>
+      </div>
+    </div>
+    <div class="feature">
+      <div class="feat-icon">🔭</div>
+      <div>
+        <h3>Open protocol</h3>
+        <p>Built on community reverse-engineering of Phomemo's ESC/POS dialect. All protocol bytes documented in the README.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- install -->
+<section class="section" id="install" style="padding-top:0">
+  <div class="section-label">Installation</div>
+  <h2>Get started in 2 minutes</h2>
+  <p class="sub">macOS installer or manual setup via Git.</p>
+
+  <div class="install-block">
+    <div class="install-tabs">
+      <div class="tab active" onclick="showTab('pkg',this)">.pkg installer</div>
+      <div class="tab" onclick="showTab('git',this)">Git / manual</div>
+      <div class="tab" onclick="showTab('linux',this)">Linux</div>
+    </div>
+
+    <div class="tab-content active" id="tab-pkg">
+      <pre><span class="c"># 1. Download and double-click PhomemoPrinter.pkg</span>
+<span class="c">#    Follow the macOS installer wizard.</span>
+
+<span class="c"># 2. One-time Bluetooth permission (open Terminal):</span>
+/Library/Application\ Support/PhomemoPrinter/.venv/bin/python3 \
+  -m phomemo.cli scan
+
+<span class="c"># 3. Print from any app  →  File → Print → Phomemo-M02-Pro</span>
+<span class="c">#    iPhone / iPad: same printer appears as AirPrint automatically.</span></pre>
+    </div>
+
+    <div class="tab-content" id="tab-git">
+      <pre>git clone https://github.com/your-username/rogue-phomemo-driver
+cd rogue-phomemo-driver
+bash install.sh
+
+<span class="c"># One-time Bluetooth permission:</span>
+.venv/bin/python3 -m phomemo.cli scan</pre>
+    </div>
+
+    <div class="tab-content" id="tab-linux">
+      <pre><span class="c"># Copy the repo to your Linux machine, then:</span>
+bash install-linux.sh
+
+<span class="c"># Installs: poppler, CUPS, Avahi (AirPrint), systemd service</span>
+<span class="c"># Any device on the same network sees the printer as AirPrint.</span>
+
+journalctl --user -u phomemo-daemon -f</pre>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <span>Rogue Phomemo Driver · MIT License</span>
+  <div class="footer-right">
+    <a href="https://github.com/your-username/rogue-phomemo-driver">GitHub</a>
+    <a href="https://github.com/vivier/phomemo-tools">Protocol source: vivier/phomemo-tools</a>
+    <a href="https://github.com/ryo-endo/phomemo-printer">ryo-endo/phomemo-printer</a>
+  </div>
+</footer>
+
+<script>
+  function showTab(id, el) {
+    document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.getElementById('tab-' + id).classList.add('active');
+    el.classList.add('active');
+  }
+</script>
+
+</body>
+</html>

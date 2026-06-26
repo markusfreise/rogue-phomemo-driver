@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<installer-gui-script minSpecVersion="2">
+
+    <title>Rogue Phomemo Printer Driver</title>
+    <background file="background.png" alignment="bottomleft" scaling="none"/>
+    <welcome    file="welcome.html"    mime-type="text/html"/>
+    <conclusion file="conclusion.html" mime-type="text/html"/>
+    <license    file="../../LICENSE"   mime-type="text/plain"/>
+
+    <options customize="never" require-scripts="true" hostArchitectures="arm64,x86_64"/>
+
+    <volume-check>
+        <allowed-os-versions>
+            <os-version min="12.0"/>
+        </allowed-os-versions>
+    </volume-check>
+
+    <choices-outline>
+        <line choice="com.phomemo.driver.choice"/>
+    </choices-outline>
+
+    <choice id="com.phomemo.driver.choice"
+            title="Phomemo M02 Pro Driver"
+            description="BLE daemon, CUPS printer definition, AirPrint support."
+            start_selected="true"
+            start_enabled="true"
+            start_visible="true">
+        <pkg-ref id="com.phomemo.driver"/>
+    </choice>
+
+    <pkg-ref id="com.phomemo.driver"
+             version="1.0.0"
+             onConclusion="none">_component.pkg</pkg-ref>
+
+</installer-gui-script>
