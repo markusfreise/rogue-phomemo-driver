@@ -1,0 +1,17 @@
+[Unit]
+Description=Phomemo M02 Pro BLE daemon
+After=bluetooth.target network.target
+Wants=bluetooth.target
+
+[Service]
+Type=simple
+ExecStart=__PYTHON__ __DAEMON__
+Restart=on-failure
+RestartSec=10
+
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=phomemo
+
+[Install]
+WantedBy=default.target

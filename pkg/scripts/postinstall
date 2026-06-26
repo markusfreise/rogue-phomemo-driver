@@ -1,0 +1,105 @@
+#!/bin/bash
+# Phomemo Driver — postinstall
+# Runs as root. Sets up venv, CUPS printer, and launchd agent for the
+# currently logged-in user.
+set -euo pipefail
+
+INSTALL_DIR="/Library/Application Support/PhomemoPrinter"
+VENV="$INSTALL_DIR/.venv"
+PYTHON=$(command -v python3)
+
+log() { echo "[phomemo-postinstall] $*"; }
+
+# ── 1. Python venv ─────────────────────────────────────────────────────────
+log "Creating Python venv at $VENV …"
+"$PYTHON" -m venv "$VENV"
+VENV_PY="$VENV/bin/python3"
+"$VENV_PY" -m pip install --quiet --upgrade pip
+"$VENV_PY" -m pip install --quiet bleak Pillow
+
+# Make the phomemo package importable
+SITE=$("$VENV_PY" -c 'import site; print(site.getsitepackages()[0])')
+echo "$INSTALL_DIR" > "$SITE/phomemo.pth"
+log "Python deps installed"
+
+# ── 2. poppler (pdftoppm) ──────────────────────────────────────────────────
+# Try common Homebrew locations; if missing, warn but continue
+# (the daemon will log a clear error when a job is received)
+PDFTOPPM=$(command -v pdftoppm \
+  || command -v /opt/homebrew/bin/pdftoppm \
+  || command -v /usr/local/bin/pdftoppm \
+  || echo "")
+if [[ -z "$PDFTOPPM" ]]; then
+  log "WARNING: pdftoppm not found. Install poppler after reboot: brew install poppler"
+fi
+
+# ── 3. CUPS PPD ────────────────────────────────────────────────────────────
+log "Installing CUPS PPD …"
+PPD_DIR="/Library/Printers/PPDs/Contents/Resources"
+mkdir -p "$PPD_DIR"
+install -m 644 "$INSTALL_DIR/cups/phomemo-m02pro.ppd" \
+  "$PPD_DIR/Phomemo-M02-Pro.ppd"
+
+# ── 4. Register CUPS printer ───────────────────────────────────────────────
+log "Registering CUPS printer …"
+lpadmin -x "Phomemo-M02-Pro" 2>/dev/null || true
+lpadmin \
+  -p "Phomemo-M02-Pro" \
+  -D "Phomemo M02 Pro 300 DPI" \
+  -L "Bluetooth thermal printer" \
+  -v "socket://127.0.0.1:9100" \
+  -P "$PPD_DIR/Phomemo-M02-Pro.ppd" \
+  -E
+cupsenable  "Phomemo-M02-Pro"
+cupsaccept  "Phomemo-M02-Pro"
+log "CUPS printer registered"
+
+# ── 5. LaunchAgent ─────────────────────────────────────────────────────────
+log "Installing LaunchAgent …"
+DAEMON_PY="$INSTALL_DIR/phomemo/daemon.py"
+
+cat > /Library/LaunchAgents/com.phomemo.daemon.plist << PLIST
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN"
+  "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>com.phomemo.daemon</string>
+    <key>ProgramArguments</key>
+    <array>
+        <string>$VENV_PY</string>
+        <string>$DAEMON_PY</string>
+    </array>
+    <key>RunAtLoad</key>
+    <true/>
+    <key>KeepAlive</key>
+    <true/>
+    <key>ThrottleInterval</key>
+    <integer>10</integer>
+    <key>StandardOutPath</key>
+    <string>/tmp/phomemo-daemon.log</string>
+    <key>StandardErrorPath</key>
+    <string>/tmp/phomemo-daemon.log</string>
+</dict>
+</plist>
+PLIST
+
+chmod 644 /Library/LaunchAgents/com.phomemo.daemon.plist
+
+# Load the agent for the current console user (not root)
+CONSOLE_USER=$(stat -f%Su /dev/console 2>/dev/null || echo "")
+if [[ -n "$CONSOLE_USER" && "$CONSOLE_USER" != "root" ]]; then
+  CONSOLE_UID=$(id -u "$CONSOLE_USER")
+  launchctl bootstrap "gui/$CONSOLE_UID" \
+    /Library/LaunchAgents/com.phomemo.daemon.plist 2>/dev/null || true
+  log "LaunchAgent loaded for $CONSOLE_USER (uid $CONSOLE_UID)"
+else
+  log "LaunchAgent installed; will activate on next login"
+fi
+
+log "Installation complete."
+log "Next step: open Terminal and run:"
+log "  /Library/Application\ Support/PhomemoPrinter/.venv/bin/python3 -m phomemo.cli scan"
+log "to grant Bluetooth permission, then print from any app."
+exit 0

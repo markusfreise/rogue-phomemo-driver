@@ -1,0 +1,14 @@
+{
+  "permissions": {
+    "allow": [
+      "Skill(deep-research)",
+      "Skill(deep-research:*)",
+      "WebSearch",
+      "WebFetch(domain:github.com)",
+      "WebFetch(domain:brainbaking.com)",
+      "WebFetch(domain:werwolv.net)",
+      "WebFetch(domain:pypi.org)",
+      "WebFetch(domain:atctwo.net)"
+    ]
+  }
+}

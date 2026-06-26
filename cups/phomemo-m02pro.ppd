@@ -1,0 +1,68 @@
+*PPD-Adobe: "4.3"
+*FormatVersion: "4.3"
+*FileVersion: "1.0"
+*LanguageVersion: English
+*LanguageEncoding: ISOLatin1
+*PCFileName: "PM02PRO.PPD"
+*Manufacturer: "Phomemo"
+*Product: "(M02 Pro)"
+*ModelName: "Phomemo M02 Pro 300dpi"
+*ShortNickName: "Phomemo M02 Pro"
+*NickName: "Phomemo M02 Pro 300dpi"
+*PSVersion: "(3010.000) 0"
+*LanguageLevel: "3"
+*ColorDevice: False
+*DefaultColorSpace: Gray
+*FileSystem: False
+*Throughput: "1"
+*LandscapeOrientation: Plus90
+*TTRasterizer: Type42
+
+*cupsVersion: 1.4
+*cupsManualCopies: True
+*cupsModelNumber: 0
+*cupsFilter: "application/pdf 0 -"
+
+*HWMargins: "0 0 0 0"
+
+*% 57 mm wide = 161.57 pt ≈ 162 pt
+*% Heights are approximate roll lengths; actual content determines print length.
+
+*OpenUI *PageSize/Paper Size: PickOne
+*OrderDependency: 10 AnySetup *PageSize
+*DefaultPageSize: w162h567
+*PageSize w162h567/57 x 200 mm:    "<</PageSize[162 567]>>setpagedevice"
+*PageSize w162h850/57 x 300 mm:    "<</PageSize[162 850]>>setpagedevice"
+*PageSize w162h1134/57 x 400 mm:   "<</PageSize[162 1134]>>setpagedevice"
+*PageSize w162h2835/57 x 1000 mm:  "<</PageSize[162 2835]>>setpagedevice"
+*CloseUI: *PageSize
+
+*OpenUI *PageRegion: PickOne
+*OrderDependency: 10 AnySetup *PageRegion
+*DefaultPageRegion: w162h567
+*PageRegion w162h567/57 x 200 mm:    "<</PageSize[162 567]>>setpagedevice"
+*PageRegion w162h850/57 x 300 mm:    "<</PageSize[162 850]>>setpagedevice"
+*PageRegion w162h1134/57 x 400 mm:   "<</PageSize[162 1134]>>setpagedevice"
+*PageRegion w162h2835/57 x 1000 mm:  "<</PageSize[162 2835]>>setpagedevice"
+*CloseUI: *PageRegion
+
+*DefaultImageableArea: w162h567
+*ImageableArea w162h567/57 x 200 mm:    "0 0 162 567"
+*ImageableArea w162h850/57 x 300 mm:    "0 0 162 850"
+*ImageableArea w162h1134/57 x 400 mm:   "0 0 162 1134"
+*ImageableArea w162h2835/57 x 1000 mm:  "0 0 162 2835"
+
+*DefaultPaperDimension: w162h567
+*PaperDimension w162h567/57 x 200 mm:    "162 567"
+*PaperDimension w162h850/57 x 300 mm:    "162 850"
+*PaperDimension w162h1134/57 x 400 mm:   "162 1134"
+*PaperDimension w162h2835/57 x 1000 mm:  "162 2835"
+
+*OpenUI *Resolution/Resolution: PickOne
+*OrderDependency: 10 AnySetup *Resolution
+*DefaultResolution: 300dpi
+*Resolution 300dpi/300 DPI: "<</HWResolution[300 300]>>setpagedevice"
+*CloseUI: *Resolution
+
+*DefaultFont: Courier
+*Font Courier: Standard "(001.007)" Standard ROM

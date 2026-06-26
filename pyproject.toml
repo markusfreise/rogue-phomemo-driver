@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "phomemo-printer"
+version = "0.1.0"
+description = "Phomemo M02 Pro 300 DPI driver for macOS — BLE daemon + CUPS + AirPrint"
+requires-python = ">=3.11"
+dependencies = [
+    "bleak>=0.21.0",
+    "Pillow>=10.0.0",
+]
+
+[project.scripts]
+phomemo = "phomemo.cli:main"
+phomemo-daemon = "phomemo.daemon:main"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["phomemo*"]

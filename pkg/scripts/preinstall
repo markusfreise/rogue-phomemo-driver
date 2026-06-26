@@ -1,0 +1,18 @@
+#!/bin/bash
+# Verify Python 3.11+ is available before installing
+set -e
+
+PYTHON=$(command -v python3 2>/dev/null || true)
+
+if [[ -z "$PYTHON" ]]; then
+  osascript -e 'display dialog "Python 3 is required but was not found.\n\nInstall it from python.org or via Homebrew:\n  brew install python" buttons {"OK"} default button "OK" with icon stop with title "Phomemo Driver"'
+  exit 1
+fi
+
+VER=$("$PYTHON" -c 'import sys; print(sys.version_info >= (3,11))')
+if [[ "$VER" != "True" ]]; then
+  osascript -e 'display dialog "Python 3.11 or later is required.\n\nInstall the latest Python from python.org or:\n  brew install python" buttons {"OK"} default button "OK" with icon stop with title "Phomemo Driver"'
+  exit 1
+fi
+
+exit 0

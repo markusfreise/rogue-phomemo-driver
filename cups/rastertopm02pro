@@ -1,0 +1,124 @@
+#!/usr/bin/env python3
+"""
+CUPS filter: application/pdf → Phomemo M02 Pro ESC/POS raster.
+
+Called by CUPS as:
+  rastertopm02pro job-id user title copies options [filename]
+
+Outputs raw ESC/POS bytes to stdout; CUPS socket backend sends them to
+the phomemo daemon on 127.0.0.1:9100.
+
+Requires: Pillow, pdftoppm (poppler)
+"""
+import os
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+# ── protocol constants ────────────────────────────────────────────────────────
+PRINT_WIDTH    = 576
+BYTES_PER_LINE = 72
+MAX_BLOCK      = 255
+
+_INIT = b'\x1b\x40\x1f\x11\x02\x04'
+_FOOTER = (
+    b'\x1b\x64\x02'
+    b'\x1b\x64\x02'
+    b'\x1f\x11\x08'
+    b'\x1f\x11\x0e'
+    b'\x1f\x11\x07'
+    b'\x1f\x11\x09'
+)
+
+# ── helpers ───────────────────────────────────────────────────────────────────
+
+def _find(cmd: str) -> str:
+    """Return first existing path for a command."""
+    import shutil
+    candidates = [cmd,
+                  f"/opt/homebrew/bin/{cmd}",
+                  f"/usr/local/bin/{cmd}"]
+    for c in candidates:
+        if shutil.which(c):
+            return c
+    sys.stderr.write(f"rastertopm02pro: '{cmd}' not found. "
+                     f"Install poppler: brew install poppler\n")
+    sys.exit(1)
+
+
+def _image_to_escpos(img) -> bytes:
+    from PIL import Image
+    w, h = img.size
+    new_h = max(1, round(h * PRINT_WIDTH / w))
+    img = img.resize((PRINT_WIDTH, new_h), Image.Resampling.LANCZOS)
+    img = img.convert('L')
+    img = img.convert('1', dither=Image.Dither.FLOYDSTEINBERG)
+    # PIL '1' tobytes: bit=1→white; ESC/POS: bit=1→black dot → invert
+    raw = bytes(b ^ 0xFF for b in img.tobytes())
+
+    buf = bytearray(_INIT)
+    offset = 0
+    while offset < new_h:
+        block_h = min(MAX_BLOCK, new_h - offset)
+        buf += b'\x1d\x76\x30\x00'
+        buf += bytes([BYTES_PER_LINE & 0xFF, BYTES_PER_LINE >> 8])
+        buf += bytes([block_h & 0xFF, block_h >> 8])
+        start = offset * BYTES_PER_LINE
+        buf += raw[start : start + block_h * BYTES_PER_LINE]
+        offset += block_h
+    buf += _FOOTER
+    return bytes(buf)
+
+
+def _render_pdf(pdf_path: str, tmpdir: str) -> list:
+    from PIL import Image
+    pdftoppm = _find("pdftoppm")
+    prefix = os.path.join(tmpdir, "pg")
+    r = subprocess.run(
+        [pdftoppm, "-r", "300", "-gray", "-png", pdf_path, prefix],
+        capture_output=True,
+    )
+    if r.returncode != 0:
+        sys.stderr.write(f"rastertopm02pro: pdftoppm error: {r.stderr.decode()}\n")
+        sys.exit(1)
+    pages = sorted(Path(tmpdir).glob("pg*.png"), key=lambda p: p.name)
+    if not pages:
+        sys.stderr.write("rastertopm02pro: pdftoppm produced no pages\n")
+        sys.exit(1)
+    return [Image.open(str(p)).copy() for p in pages]
+
+
+# ── main ──────────────────────────────────────────────────────────────────────
+
+def main():
+    # CUPS args: job-id user title copies options [filename]
+    if len(sys.argv) not in (6, 7):
+        sys.stderr.write(
+            "Usage: rastertopm02pro job-id user title copies options [filename]\n"
+        )
+        sys.exit(1)
+
+    try:
+        from PIL import Image  # noqa: F401
+    except ImportError:
+        sys.stderr.write("rastertopm02pro: Pillow not installed in CUPS Python\n")
+        sys.exit(1)
+
+    with tempfile.TemporaryDirectory() as tmp:
+        if len(sys.argv) == 7:
+            pdf_path = sys.argv[6]
+        else:
+            pdf_path = os.path.join(tmp, "input.pdf")
+            with open(pdf_path, "wb") as f:
+                f.write(sys.stdin.buffer.read())
+
+        images = _render_pdf(pdf_path, tmp)
+        out = sys.stdout.buffer
+        for img in images:
+            out.write(_image_to_escpos(img))
+        out.flush()
+
+
+if __name__ == "__main__":
+    main()
